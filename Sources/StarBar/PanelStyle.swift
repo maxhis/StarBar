@@ -64,6 +64,10 @@ struct PanelIconButton: View {
 }
 
 struct ReviewStars: View {
+    static func description(_ count: Int) -> String {
+        String(appLocalized: "\(count) stars")
+    }
+
     let stars: Int
 
     var body: some View {
@@ -76,7 +80,7 @@ struct ReviewStars: View {
         }
         .font(.system(size: 11))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(stars) 星")
+        .accessibilityLabel(ReviewStars.description(stars))
     }
 }
 

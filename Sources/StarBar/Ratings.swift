@@ -29,11 +29,11 @@ struct Ratings: View {
             }
             ForEach(product.shops, id: \.self) { shop in
                 let feed = monitor.feeds[product.key(shop)] ?? Feed()
-                if let error = feed.comments.error { warning(shop, "评论 · " + error) }
-                if let error = feed.scores.error, !monitor.config.bucketName.isEmpty || shop == .apple {
-                    warning(shop, "评分 · " + error)
+                if let error = feed.comments.errorMessage { warning(shop, String(appLocalized: "Reviews · \(error)")) }
+                if let error = feed.scores.errorMessage, !monitor.config.bucketName.isEmpty || shop == .apple {
+                    warning(shop, String(appLocalized: "Ratings · \(error)"))
                 }
-                if feed.comments.gap { warning(shop, "评论同步曾中断超过七天，可在设置中补录历史") }
+                if feed.comments.gap { warning(shop, String(appLocalized: "A sync gap exceeded seven days. Import missing reviews in Settings.")) }
                 if expanded == shop {
                     RatingDetail(feed: feed, shop: shop, region: product.region)
                 }
@@ -48,6 +48,7 @@ struct Ratings: View {
 }
 
 private struct RatingCard: View {
+    @Environment(\.locale) private var locale
     let shop: Shop
     let product: Product
     let monitor: Monitor
@@ -66,7 +67,7 @@ private struct RatingCard: View {
                     Image(systemName: shop.icon)
                     Text(shop.rawValue).fontWeight(.semibold)
                     Spacer()
-                    if shop == .play { Text("累计").font(.caption).foregroundStyle(.secondary) }
+                    if shop == .play { Text("Lifetime").font(.caption).foregroundStyle(.secondary) }
                 }
                 .font(.system(size: 12)).frame(height: 18)
                 if let latest {
@@ -84,7 +85,7 @@ private struct RatingCard: View {
                     }.frame(height: 34)
                     HStack(spacing: 7) {
                         if let count = latest.count {
-                            Text("\(count) 份评分")
+                            Text("\(count) ratings")
                         } else {
                             Text(latest.day, format: Date.FormatStyle(timeZone: .gmt).month().day())
                         }
@@ -92,9 +93,9 @@ private struct RatingCard: View {
                             if abs(delta) >= 0.005 {
                                 Text(delta, format: .number.sign(strategy: .always()).precision(.fractionLength(2)))
                                     .foregroundStyle(delta > 0 ? Color.green : PanelStyle.coral)
-                                    .fontWeight(.semibold).help("七日变化")
+                                    .fontWeight(.semibold).help("7-day change")
                             } else {
-                                Text("±0").help("七日变化")
+                                Text("±0").help("7-day change")
                             }
                         }
                         Spacer(minLength: 0)
@@ -105,7 +106,7 @@ private struct RatingCard: View {
                         if shop == .apple && monitor.loadingAppleRatings(for: product) {
                             ProgressView().controlSize(.small)
                         } else {
-                            Text(shop == .play && monitor.config.bucketName.isEmpty ? "未连接报表" : "暂无评分")
+                            Text(shop == .play && monitor.config.bucketName.isEmpty ? String(appLocalized: "No report connected") : String(appLocalized: "No ratings yet"))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -124,7 +125,7 @@ private struct RatingCard: View {
         .overlay(alignment: .topTrailing) {
             if shop == .apple { regionMenu.padding(.trailing, 11).padding(.top, 11) }
         }
-        .accessibilityHint(expanded ? "收起趋势" : "展开趋势")
+        .accessibilityHint(expanded ? String(appLocalized: "Hide trend") : String(appLocalized: "Show trend"))
     }
 
     private var chevron: some View {
@@ -134,10 +135,10 @@ private struct RatingCard: View {
 
     private var regionMenu: some View {
         let regions = feed.ratedRegions
-        let name = Locale.current.localizedString(forRegionCode: product.region) ?? product.region
+        let name = locale.localizedString(forRegionCode: product.region) ?? product.region
         return Menu(Storefront.flag(product.region)) {
             ForEach(regions, id: \.self) { code in
-                let title = Storefront.flag(code) + " " + (Locale.current.localizedString(forRegionCode: code) ?? code)
+                let title = Storefront.flag(code) + " " + (locale.localizedString(forRegionCode: code) ?? code)
                 Button {
                     Task { await monitor.selectRegion(code, for: product.id) }
                 } label: {
@@ -146,17 +147,17 @@ private struct RatingCard: View {
                 }
             }
             if monitor.scanningRegions.contains(product.key(.apple)) {
-                Text("正在查询评分地区…")
+                Text("Finding regions with ratings…")
             } else if feed.regionScan?.error != nil {
-                Text("评分地区更新失败")
+                Text("Couldn’t refresh regions")
             } else if regions.isEmpty {
-                Text("暂无评分地区")
+                Text("No regions with ratings")
             }
         }
         .menuStyle(.borderlessButton).fixedSize()
         .disabled(!monitor.canSelectRegion)
-        .accessibilityLabel("评分地区，\(name)")
-        .help("\(name) · 切换 App Store 评分地区")
+        .accessibilityLabel("Rating region, \(name)")
+        .help("\(name) · Change App Store rating region")
     }
 }
 
@@ -189,6 +190,7 @@ private struct Sparkline: View {
 }
 
 private struct RatingDetail: View {
+    @Environment(\.locale) private var locale
     let feed: Feed
     let shop: Shop
     let region: String
@@ -198,26 +200,40 @@ private struct RatingDetail: View {
         VStack(alignment: .leading, spacing: 8) {
             if !hasNoRatings, let last = feed.ratings.last {
                 HStack {
-                    Text("近 30 天")
-                    if let delta = feed.delta { Text("· 七日 \(delta, format: .number.sign(strategy: .always()).precision(.fractionLength(2)))") }
+                    Text("Last 30 days")
+                    if let delta = feed.delta { Text("· 7d \(delta, format: .number.sign(strategy: .always()).precision(.fractionLength(2)))") }
                     Spacer()
-                    Text("截至 \(last.day.formatted(Date.FormatStyle(timeZone: .gmt).year().month().day()))")
+                    Text("As of \(last.day.formatted(Date.FormatStyle(timeZone: .gmt).locale(locale).year().month().day()))")
                 }.foregroundStyle(.secondary).font(.caption)
                 Chart(feed.trend) { row in
-                    LineMark(x: .value("日期", row.day), y: .value("评分", row.score))
-                    PointMark(x: .value("日期", row.day), y: .value("评分", row.score)).symbolSize(10)
+                    LineMark(x: .value("Date", row.day), y: .value("Rating", row.score))
+                    PointMark(x: .value("Date", row.day), y: .value("Rating", row.score)).symbolSize(10)
                 }
                 .foregroundStyle(shop == .apple ? PanelStyle.gold : PanelStyle.jade)
                 .chartXAxis(.hidden)
                 .chartYScale(domain: yDomain)
                 .frame(height: 76)
             }
-            HStack {
-                if let score = feed.scores.lastSuccess { Text("评分检查 \(score.formatted(.relative(presentation: .named)))") }
-                Spacer()
-                if let date = feed.comments.lastSuccess { Text("评论检查 \(date.formatted(.relative(presentation: .named)))") }
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    ratingCheck
+                    Spacer()
+                    reviewCheck
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    ratingCheck
+                    reviewCheck
+                }
             }.font(.caption).foregroundStyle(.secondary)
         }.padding(14).panelSurface()
+    }
+
+    @ViewBuilder private var ratingCheck: some View {
+        if let score = feed.scores.lastSuccess { Text("Ratings checked \(score.formatted(.relative(presentation: .named).locale(locale)))") }
+    }
+
+    @ViewBuilder private var reviewCheck: some View {
+        if let date = feed.comments.lastSuccess { Text("Reviews checked \(date.formatted(.relative(presentation: .named).locale(locale)))") }
     }
 
     private var yDomain: ClosedRange<Double> {

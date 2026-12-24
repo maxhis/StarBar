@@ -1,13 +1,19 @@
 import Foundation
 
-enum ReplyIssue: String, Error {
-    case busy = "此评论正在处理"
-    case invalid = "请检查回复内容和长度"
-    case changed = "评论或回复已更新，请核对最新内容"
-    case expired = "回复内容或账号已变化，请重新确认"
-    case unknown = "无法确认回复状态，请重新核实"
-    case storage = "无法保存本地状态，已停止操作"
-    case uncertain = "提交结果待核实，请勿重复发送"
+enum ReplyIssue: Error {
+    case busy, invalid, changed, expired, unknown, storage, uncertain
+
+    var message: String {
+        switch self {
+        case .busy: String(appLocalized: "This review is already being processed.")
+        case .invalid: String(appLocalized: "Check the reply text and length.")
+        case .changed: String(appLocalized: "The review or reply has changed. Check the latest version.")
+        case .expired: String(appLocalized: "The reply or account has changed. Confirm again.")
+        case .unknown: String(appLocalized: "Couldn’t verify the reply status. Check again.")
+        case .storage: String(appLocalized: "Couldn’t save locally. The operation stopped.")
+        case .uncertain: String(appLocalized: "Submission unconfirmed. Check the status before trying again.")
+        }
+    }
 }
 
 enum ReplyAction: String, Codable, Sendable {

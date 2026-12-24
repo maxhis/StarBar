@@ -84,7 +84,7 @@ struct InboxItem: Identifiable, Sendable {
             storageError = nil
             return true
         } catch {
-            storageError = "无法保存本地数据"
+            storageError = String(appLocalized: "Couldn’t save local data.")
             return false
         }
     }
@@ -191,7 +191,7 @@ struct InboxItem: Identifiable, Sendable {
             try configure(next)
             storageError = nil
         } catch {
-            storageError = "无法保存评分地区"
+            storageError = String(appLocalized: "Couldn’t save the rating region.")
             return
         }
         let product = next.products[index]
@@ -272,7 +272,7 @@ struct InboxItem: Identifiable, Sendable {
     }
 
     func importHistory(from: Date, until: Date = .now) async -> String {
-        guard !importing, !config.bucketName.isEmpty else { return "请先连接评分报表" }
+        guard !importing, !config.bucketName.isEmpty else { return String(appLocalized: "Connect a ratings report first.") }
         importing = true
         defer { importing = false }
         let play = PlayStore(command: command, account: config.account, bucket: config.bucketName)
@@ -285,11 +285,13 @@ struct InboxItem: Identifiable, Sendable {
                 let previous = current.reviews.count
                 _ = current.merge(batch, now: until, shop: .play, alerts: .off, history: true)
                 guard commit([key: current]) else { throw Problem.failed }
-                messages.append("\(product.name) 新增 \(current.reviews.count - previous) 条")
+                let count = current.reviews.count - previous
+                let added = String(appLocalized: "\(count) new reviews")
+                messages.append("\(product.name) · \(added)")
             } catch {
-                messages.append("\(product.name) · \((error as? Problem ?? .failed).rawValue)")
+                messages.append("\(product.name) · \((error as? Problem ?? .failed).message)")
             }
         }
-        return messages.joined(separator: "，")
+        return messages.joined(separator: "\n")
     }
 }

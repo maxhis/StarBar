@@ -1,7 +1,16 @@
 import SwiftUI
 
-enum Filter: String, CaseIterable {
-    case all = "全部", unread = "未读", low = "低星", waiting = "未回复"
+enum Filter: CaseIterable {
+    case all, unread, low, waiting
+
+    var title: String {
+        switch self {
+        case .all: String(appLocalized: "All")
+        case .unread: String(appLocalized: "Unread")
+        case .low: String(appLocalized: "Low Ratings")
+        case .waiting: String(appLocalized: "Unanswered")
+        }
+    }
 
     func items(in list: [InboxItem], product: UUID, focus: [String], expanded: String?) -> [InboxItem] {
         list.filter {
@@ -73,7 +82,7 @@ struct Panel: View {
                                 .id(product.id)
                             if let message = monitor.storageError { Text(message).foregroundStyle(.red) }
                             if !focus.isEmpty {
-                                Button("查看全部评论") { focus = []; expanded = nil }
+                                Button("Show All Reviews") { focus = []; expanded = nil }
                             }
                             reviewList(items, minimumHeight: max(0, proxy.size.height - 114))
                         }
@@ -88,8 +97,8 @@ struct Panel: View {
                 VStack(spacing: 16) {
                     Image(systemName: "star.fill")
                         .font(.system(size: 46)).foregroundStyle(PanelStyle.gold.gradient)
-                    Text("添加第一个应用").font(.title3.bold())
-                    Button("打开设置", action: settings).buttonStyle(.borderedProminent)
+                    Text("Add Your First App").font(.title3.bold())
+                    Button("Open Settings", action: settings).buttonStyle(.borderedProminent)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .panelSurface(radius: 21).padding([.horizontal, .bottom], 10)
@@ -120,11 +129,11 @@ struct Panel: View {
                 if monitor.refreshing {
                     ProgressView().controlSize(.small).frame(width: 34, height: 34)
                 } else {
-                    PanelIconButton(title: "刷新", symbol: "arrow.clockwise") {
+                    PanelIconButton(title: String(appLocalized: "Refresh"), symbol: "arrow.clockwise") {
                         Task { await monitor.refresh(force: true) }
                     }.keyboardShortcut("r")
                 }
-                PanelIconButton(title: "设置", symbol: "gearshape", action: settings)
+                PanelIconButton(title: String(appLocalized: "Settings"), symbol: "gearshape", action: settings)
                     .keyboardShortcut(",")
             }.padding(.horizontal, 2).panelSurface(radius: 17)
         }
@@ -133,12 +142,12 @@ struct Panel: View {
 
     private func reviewList(_ items: [InboxItem], minimumHeight: CGFloat) -> some View {
         VStack(spacing: 4) {
-            PanelSegments(values: Filter.allCases, selection: $filter) { Text($0.rawValue) }
+            PanelSegments(values: Filter.allCases, selection: $filter) { Text($0.title) }
             if items.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: filter == .unread ? "checkmark.circle" : "tray")
                         .font(.system(size: 28, weight: .light))
-                    Text(filter == .unread ? "没有未读评论" : "暂无评论")
+                    Text(filter == .unread ? String(appLocalized: "No unread reviews") : String(appLocalized: "No reviews yet"))
                 }.foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: max(138, minimumHeight - 57))
             }
             LazyVStack(spacing: 1) {
@@ -167,13 +176,13 @@ struct Panel: View {
                     expanded = nil
                 }
             } label: {
-                Label(unread.isEmpty ? "全部已读" : "全部标为已读 (\(unread.count))",
+                Label(unread.isEmpty ? String(appLocalized: "All read") : String(appLocalized: "Mark All as Read (\(unread.count))"),
                       systemImage: "checkmark.circle")
                     .padding(.horizontal, 9).frame(height: 28)
             }
             .buttonStyle(PanelButtonStyle()).disabled(unread.isEmpty)
             Spacer()
-            PanelIconButton(title: "退出 StarBar", symbol: "power") { NSApp.terminate(nil) }
+            PanelIconButton(title: String(appLocalized: "Quit StarBar"), symbol: "power") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
         .font(.system(size: 12, weight: .medium))

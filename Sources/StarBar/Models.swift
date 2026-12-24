@@ -30,7 +30,16 @@ extension String {
 }
 
 enum Alerts: String, CaseIterable, Codable, Sendable {
+    // Preserve the raw values already stored in Monitor.store.
     case low = "仅一至二星", all = "全部评论", off = "关闭"
+
+    var title: String {
+        switch self {
+        case .low: String(appLocalized: "1–2 Stars")
+        case .all: String(appLocalized: "All Reviews")
+        case .off: String(appLocalized: "Off")
+        }
+    }
 }
 
 struct Configuration: Equatable, Codable, Sendable {
@@ -49,9 +58,9 @@ struct Configuration: Equatable, Codable, Sendable {
     var productProblem: String? {
         var seen = Set<String>()
         for p in products {
-            guard p.valid else { return "请填写应用名称、有效的 App ID 和地区，或 Android 包名。" }
+            guard p.valid else { return String(appLocalized: "Enter an app name and an App ID with region or an Android package name.") }
             for shop in p.shops {
-                if !seen.insert(p.key(shop)).inserted { return "同一个商店应用只能添加一次。" }
+                if !seen.insert(p.key(shop)).inserted { return String(appLocalized: "This store listing has already been added.") }
             }
         }
         return nil
@@ -60,13 +69,13 @@ struct Configuration: Equatable, Codable, Sendable {
     var problem: String? {
         if let productProblem { return productProblem }
         if products.contains(where: { !$0.apple.isEmpty }) && profile.trimmed.isEmpty {
-            return "请填写 asc 账号。"
+            return String(appLocalized: "Enter an asc account.")
         }
         if products.contains(where: { !$0.play.isEmpty }) && account.trimmed.isEmpty {
-            return "请填写 gplay 账号。"
+            return String(appLocalized: "Enter a gplay account.")
         }
         if !bucket.trimmed.isEmpty && bucketName.wholeMatch(of: /[a-z0-9][a-z0-9_.-]{1,220}[a-z0-9]/) == nil {
-            return "请填写 Cloud Storage URI 或存储桶名称。"
+            return String(appLocalized: "Enter a Cloud Storage URI or bucket name.")
         }
         return nil
     }
@@ -143,6 +152,10 @@ struct SyncState: Codable, Sendable {
     var retry: Date?
     var failures = 0
     var gap = false
+
+    var errorMessage: String? {
+        error.map { (Problem(rawValue: $0) ?? .failed).message }
+    }
 
     func due(_ now: Date, interval: TimeInterval) -> Bool {
         if let retry { return now >= retry }
@@ -270,6 +283,7 @@ struct Feed: Codable, Sendable {
 }
 
 enum Problem: String, Error, Sendable {
+    // Preserve the raw values already stored in Monitor.store.
     case blocked = "当前环境仅允许读取"
     case rejected = "提交被拒绝，请检查回复内容和账号权限"
     case missing = "未找到命令行工具"
@@ -280,4 +294,19 @@ enum Problem: String, Error, Sendable {
     case failed = "读取失败"
     case noData = "暂无有效评分"
     case report = "请检查存储桶和报表权限"
+
+    var message: String {
+        switch self {
+        case .blocked: String(appLocalized: "Read-only mode is enabled.")
+        case .rejected: String(appLocalized: "The store rejected the reply. Check the text and account permissions.")
+        case .missing: String(appLocalized: "Command-line tool not found.")
+        case .auth: String(appLocalized: "Check your account and access permissions.")
+        case .timeout: String(appLocalized: "Request timed out.")
+        case .network: String(appLocalized: "Network unavailable. Try again later.")
+        case .format: String(appLocalized: "Unexpected data format.")
+        case .failed: String(appLocalized: "Couldn’t load data.")
+        case .noData: String(appLocalized: "No valid ratings yet.")
+        case .report: String(appLocalized: "Check the bucket and report permissions.")
+        }
+    }
 }

@@ -40,7 +40,7 @@ struct ProductPicker: View {
                         .animation(reduceMotion ? nil : PanelStyle.motion, value: active.id)
                     }
                     Menu {
-                        Picker("应用", selection: $selection) {
+                        Picker("Apps", selection: $selection) {
                             ForEach(products) { product in
                                 Label { Text(product.name) } icon: { icon(product) }.tag(Optional(product.id))
                             }

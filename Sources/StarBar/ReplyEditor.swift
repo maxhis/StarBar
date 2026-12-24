@@ -13,10 +13,10 @@ struct ReplyMenu: View {
     let select: (ReplyAction) -> Void
 
     var body: some View {
-        Button("修改回复…", systemImage: "pencil") { select(.edit) }
+        Button("Edit Reply…", systemImage: "pencil") { select(.edit) }
         if shop == .apple {
             Divider()
-            Button("删除回复…", systemImage: "trash", role: .destructive) { select(.delete) }
+            Button("Delete Reply…", systemImage: "trash", role: .destructive) { select(.delete) }
         }
     }
 }
@@ -43,18 +43,26 @@ struct ReplyEditor: View {
     private var canEdit: Bool {
         action == .edit ? row.reply.body != nil : action == .create && row.reply == .none
     }
+    private var backTitle: String {
+        if action == .delete { return String(appLocalized: "Cancel") }
+        return previewing && !busy ? String(appLocalized: "Edit") : String(appLocalized: "Back")
+    }
+    private var previewTitle: String {
+        if action == .edit { return String(appLocalized: "Preview Changes") }
+        return readOnly ? String(appLocalized: "Preview Reply") : String(appLocalized: "Review Reply")
+    }
     private var confirmTitle: String {
         switch action {
-        case .create: "确认公开回复"
-        case .edit: "确认修改回复"
-        case .delete: "确认删除回复"
+        case .create: String(appLocalized: "Post Public Reply")
+        case .edit: String(appLocalized: "Update Reply")
+        case .delete: String(appLocalized: "Confirm Deletion")
         }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button(action == .delete ? "取消" : (previewing && !busy ? "修改" : "返回"), systemImage: "chevron.left") {
+                Button(backTitle, systemImage: "chevron.left") {
                     if previewing && !busy && action != .delete {
                         previewing = false
                         preview = nil
@@ -62,7 +70,7 @@ struct ReplyEditor: View {
                     } else { close() }
                 }.disabled(busy && !previewing)
                 Spacer()
-                if let url = target.consoleURL { Link("商店后台 ↗", destination: url) }
+                if let url = target.consoleURL { Link("Console ↗", destination: url) }
             }.buttonStyle(.borderless).padding(.horizontal, 16).padding(.vertical, 12)
             ViewThatFits(in: .vertical) {
                 reviewContent.fixedSize(horizontal: false, vertical: true)
@@ -80,11 +88,11 @@ struct ReplyEditor: View {
                 if previewing {
                     if busy {
                         ProgressView().controlSize(.small)
-                        Text("正在核实评论…").foregroundStyle(.secondary)
+                        Text("Checking review…").foregroundStyle(.secondary)
                     } else if preview == nil {
-                        Button("重新核实", action: checkPreview)
+                        Button("Check Again", action: checkPreview)
                     } else if readOnly {
-                        Text("只读模式").foregroundStyle(.secondary)
+                        Text("Read-only").foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button(confirmTitle, role: action == .delete ? .destructive : nil) {
@@ -106,7 +114,7 @@ struct ReplyEditor: View {
                         .disabled(busy || preview == nil || readOnly)
                 } else if busy {
                     ProgressView().controlSize(.small)
-                    Text("处理中…").foregroundStyle(.secondary)
+                    Text("Working…").foregroundStyle(.secondary)
                 } else {
                     actions
                 }
@@ -125,7 +133,7 @@ struct ReplyEditor: View {
                 action = .create
                 previewing = false
                 self.preview = nil
-                message = ReplyIssue.changed.rawValue
+                message = ReplyIssue.changed.message
             }
         }
     }
@@ -147,16 +155,16 @@ struct ReplyEditor: View {
             }.textSelection(.enabled)
             if action == .delete {
                 Divider()
-                Text("删除这条开发者回复？").font(.headline)
+                Text("Delete this reply?").font(.headline)
                 content(target.review.reply.body ?? "")
-                Text("删除后无法恢复。用户评论会保留。").foregroundStyle(.secondary)
+                Text("This can’t be undone. The review will remain.").foregroundStyle(.secondary)
             } else if previewing {
                 Divider()
                 if action == .edit {
-                    Text("原回复").font(.headline)
+                    Text("Original Reply").font(.headline)
                     content(target.review.reply.body ?? "").foregroundStyle(.secondary)
                 }
-                Text(action == .edit ? "修改后" : "公开回复").font(.headline)
+                Text(action == .edit ? String(appLocalized: "Updated Reply") : String(appLocalized: "Public Reply")).font(.headline)
                 content(preview?.text ?? text.trimmed)
             } else if row.reply != .none && action != .edit {
                 status
@@ -171,8 +179,8 @@ struct ReplyEditor: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(action == .edit ? "修改回复" : "回复").font(.headline)
-                if readOnly { Text("只读模式，仅可预览").font(.caption).foregroundStyle(.secondary) }
+                Text(action == .edit ? String(appLocalized: "Edit Reply") : String(appLocalized: "Reply")).font(.headline)
+                if readOnly { Text("Read-only · Preview only").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 if target.shop == .play {
                     let length = text.trimmed.count
@@ -192,22 +200,22 @@ struct ReplyEditor: View {
         Divider()
         switch row.reply {
         case .pending(let body):
-            Label("已提交", systemImage: "clock").font(.headline)
+            Label("Submitted", systemImage: "clock").font(.headline)
             existingReply(body)
         case .published(let body):
-            Label("已回复", systemImage: "checkmark.circle").font(.headline)
+            Label("Replied", systemImage: "checkmark.circle").font(.headline)
             existingReply(body)
-        case .unknown: Text("回复状态未知").font(.headline)
+        case .unknown: Text("Reply status unknown").font(.headline)
         case .unverified:
-            if !busy { Label("待核实", systemImage: "questionmark.circle").font(.headline) }
+            if !busy { Label("Unverified", systemImage: "questionmark.circle").font(.headline) }
             if let change = row.pendingChange {
-                Text(change.action == .delete ? "删除回复" : "修改回复").font(.headline)
+                Text(change.action == .delete ? String(appLocalized: "Delete Reply") : String(appLocalized: "Edit Reply")).font(.headline)
                 content(change.action == .delete ? change.original.body ?? "" : row.editDraft ?? "")
             }
         case .none: EmptyView()
         }
         if !text.isEmpty {
-            Text("本地草稿").font(.headline)
+            Text("Local Draft").font(.headline)
             content(text).textSelection(.enabled)
         }
     }
@@ -227,27 +235,27 @@ struct ReplyEditor: View {
     @ViewBuilder private var actions: some View {
         if canEdit {
             let editing = action == .edit
-            Button(editing ? "预览修改" : (readOnly ? "预览回复" : "下一步：确认回复"), action: checkPreview)
+            Button(previewTitle, action: checkPreview)
                 .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
                 .disabled(unsaved != nil || !ReplyPreview.valid(text, for: target.shop)
                           || (editing && text.trimmed == row.reply.body?.trimmed))
             Spacer()
             if unsaved != nil {
-                Button("重新保存") { save(text) }
+                Button("Retry Save") { save(text) }
             } else if editing && row.editDraft != nil {
-                Button("放弃修改") { save(row.reply.body ?? "") }
+                Button("Discard Changes") { save(row.reply.body ?? "") }
             } else if !editing && row.draft != nil {
-                Text("草稿已保存").font(.caption).foregroundStyle(.secondary)
+                Text("Draft saved").font(.caption).foregroundStyle(.secondary)
             }
         } else {
             if !text.isEmpty, row.reply != .unverified {
-                Button("丢弃草稿", role: .destructive) { save("") }
+                Button("Discard Draft", role: .destructive) { save("") }
             }
             Spacer()
             if case .published = row.reply {
-                Button("完成", action: close)
+                Button("Done", action: close)
             } else {
-                Button("重新核实") { perform { try await monitor.verifyReply(for: item) } }
+                Button("Check Again") { perform { try await monitor.verifyReply(for: item) } }
             }
         }
     }
@@ -273,7 +281,7 @@ struct ReplyEditor: View {
     private func save(_ value: String) {
         let stored = monitor.saveDraft(value, for: target, editing: action == .edit)
         unsaved = stored ? nil : value
-        message = stored ? nil : "草稿保存失败"
+        message = stored ? nil : String(appLocalized: "Couldn’t save the draft.")
     }
 
     private func perform(_ action: @escaping @MainActor () async throws -> Void) {
@@ -283,9 +291,9 @@ struct ReplyEditor: View {
         Task {
             defer { working = false }
             do { try await action() }
-            catch let error as ReplyIssue { message = error.rawValue }
-            catch let error as Problem { message = error.rawValue }
-            catch { message = "操作失败，请重新核实" }
+            catch let error as ReplyIssue { message = error.message }
+            catch let error as Problem { message = error.message }
+            catch { message = String(appLocalized: "Something went wrong. Check the reply status again.") }
         }
     }
 }

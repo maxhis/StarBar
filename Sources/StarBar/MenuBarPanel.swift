@@ -22,7 +22,7 @@ final class MenuBarPanel: NSObject {
         window.dismiss = { [weak self] in self?.hide() }
         let host = NSHostingView(rootView: MenuSurface(monitor: monitor, presentation: presentation) { [weak self] in
             self?.hide()
-        })
+        }.modifier(AppLanguageModifier()))
         host.sizingOptions = []
         window.contentView = host
     }
@@ -120,8 +120,8 @@ private struct MenuSurface: View {
                 Panel(monitor: monitor, dismissMenu: dismiss)
             } else {
                 VStack(spacing: 20) {
-                    Text("无法打开本地数据，请检查配置或磁盘空间。")
-                    Button("退出") { NSApp.terminate(nil) }
+                    Text("Can’t open local data. Check your settings and available disk space.")
+                    Button("Quit") { NSApp.terminate(nil) }
                 }
             }
         }

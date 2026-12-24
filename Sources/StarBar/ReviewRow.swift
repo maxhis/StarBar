@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ReviewRow: View {
+    @Environment(\.locale) private var locale
     let item: InboxItem
     let expanded: Bool
     let respond: (ReplyAction) -> Void
@@ -15,7 +16,7 @@ struct ReviewRow: View {
                         ReviewStars(stars: review.stars)
                         if review.unread {
                             Circle().fill(.blue).frame(width: 6, height: 6)
-                                .accessibilityLabel("未读")
+                                .accessibilityLabel("Unread")
                         }
                         Spacer()
                         Text(review.date, style: .date).font(.caption).foregroundStyle(.secondary)
@@ -35,17 +36,17 @@ struct ReviewRow: View {
                     HStack(spacing: 5) {
                         Image(systemName: item.shop.icon)
                         Text(item.shop.rawValue)
-                        if let region = review.territory { Text(Locale.current.localizedString(forRegionCode: region) ?? region) }
+                        if let region = review.territory { Text(locale.localizedString(forRegionCode: region) ?? region) }
                         if let version = review.version, !version.isEmpty { Text("v" + version) }
                         Spacer()
                         switch review.reply {
                         case .none:
-                            if review.draft == nil { Text("未回复") }
-                            else { Label("草稿", systemImage: "pencil.line") }
-                        case .published: Label("已回复", systemImage: "arrowshape.turn.up.left.fill")
-                        case .pending: Text("已提交")
-                        case .unknown: Text("回复状态未知")
-                        case .unverified: Text("待核实")
+                            if review.draft == nil { Text("Unanswered") }
+                            else { Label("Draft", systemImage: "pencil.line") }
+                        case .published: Label("Replied", systemImage: "arrowshape.turn.up.left.fill")
+                        case .pending: Text("Submitted")
+                        case .unknown: Text("Reply status unknown")
+                        case .unverified: Text("Unverified")
                         }
                     }.font(.caption).foregroundStyle(.secondary)
                 }
@@ -72,24 +73,24 @@ struct ReviewRow: View {
             HStack {
                 switch review.reply {
                 case .none:
-                    Button(review.draft == nil ? "回复" : "继续回复") { respond(.create) }
+                    Button(review.draft == nil ? String(appLocalized: "Reply") : String(appLocalized: "Resume Reply")) { respond(.create) }
                 case .unverified, .unknown:
-                    Button("核实状态") { respond(.create) }
+                    Button("Verify Status") { respond(.create) }
                 case .pending:
-                    Button("查看状态") { respond(.create) }
+                    Button("View Status") { respond(.create) }
                 case .published:
-                    if review.draft != nil { Button("查看草稿") { respond(.create) } }
+                    if review.draft != nil { Button("View Draft") { respond(.create) } }
                 }
                 if review.editDraft != nil, review.reply.body != nil {
-                    Button("继续修改") { respond(.edit) }
+                    Button("Resume Edit") { respond(.edit) }
                 }
-                Button("复制评论", systemImage: "doc.on.doc") {
+                Button("Copy Review", systemImage: "doc.on.doc") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(review.text, forType: .string)
                 }
                 Spacer()
                 if let link = item.consoleURL {
-                    Link("商店后台 ↗", destination: link)
+                    Link("Console ↗", destination: link)
                 }
             }.buttonStyle(.borderless).font(.callout)
         }

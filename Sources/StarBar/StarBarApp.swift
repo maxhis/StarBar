@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         Settings {
             if let monitor {
                 Preferences(monitor: monitor)
+                    .modifier(AppLanguageModifier())
                     .onAppear { self.menu?.hide() }
             }
         }
@@ -60,12 +61,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         guard let first = events.first else { return }
         let content = UNMutableNotificationContent()
         if events.count == 1 {
-            content.title = "\(first.product.name) · \(first.shop.rawValue) · \(first.review.stars) 星"
+            content.title = "\(first.product.name) · \(first.shop.rawValue) · \(ReviewStars.description(first.review.stars))"
             content.body = String(first.review.text.prefix(160))
         } else {
             let low = events.filter { $0.review.stars <= 2 }.count
-            content.title = "\(events.count) 条评论有更新"
-            content.body = low > 0 ? "其中 \(low) 条为一至二星" : "查看最新评论"
+            content.title = String(appLocalized: "\(events.count) reviews updated")
+            content.body = low > 0 ? String(appLocalized: "\(low) reviews with 1 or 2 stars") : String(appLocalized: "View the latest reviews")
         }
         content.userInfo = ["items": events.prefix(30).map(\.id)]
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
@@ -92,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         window.title = "StarBar"
         window.isReleasedWhenClosed = false
         let panel = Panel(monitor: monitor, focus: items.map(\.id))
+            .modifier(AppLanguageModifier())
             .frame(width: PanelStyle.width, height: PanelStyle.height)
             .background(Color(nsColor: .windowBackgroundColor))
         let host = NSHostingView(rootView: panel)

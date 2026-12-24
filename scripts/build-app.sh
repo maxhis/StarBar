@@ -7,6 +7,8 @@ bin="$(swift build -c "$config" --show-bin-path)"
 app="$PWD/.build/StarBar.app"
 iconInfo="$PWD/.build/StarBar-icon.plist"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+xcrun xcstringstool compile "$PWD/Resources/Localizable.xcstrings" \
+    --output-directory "$app/Contents/Resources"
 xcrun actool "$PWD/Resources/StarBar.icon" \
     --compile "$app/Contents/Resources" --app-icon StarBar \
     --platform macosx --target-device mac \
