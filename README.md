@@ -1,40 +1,65 @@
-# StarBar
+<p align="center">
+  <img src="docs/images/starbar.png" width="104" alt="">
+</p>
 
-在 macOS 菜单栏查看 App Store 和 Google Play 的评分、文字评论与已有回复，逐条回复未处理的评论。
+<h1 align="center">StarBar</h1>
 
-## 本地运行
+<p align="center">
+  App Store and Google Play ratings and reviews in your Mac menu bar.
+</p>
 
-应用支持 macOS 14 或更高版本。打包需要 Xcode 26 或更高版本，图标源文件为 [StarBar.icon](Resources/StarBar.icon)。按需安装并登录 `asc`、`gplay`。应用会查找 `/opt/homebrew/bin` 和 `/usr/local/bin` 中的可执行文件。
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/installation.md">Installation guide</a> · <a href="LICENSE">MIT license</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/inbox-en.png" width="46%" alt="StarBar inbox with separate App Store and Google Play ratings and three reviews">
+  &nbsp;
+  <img src="docs/images/trend-en.png" width="46%" alt="Dark mode with a 30-day rating chart and an unanswered review expanded">
+  <br>
+  <sub>Review inbox and rating history with sample data</sub>
+</p>
+
+StarBar brings written reviews from both stores into one inbox for each app. Monitor an iOS app, an Android app, or both versions together. StarBar runs locally and uses your existing store credentials through the command-line tools.
+
+## What you can do
+
+- **Spot low ratings.** A filled star means unread reviews. An exclamation mark flags an unread one- or two-star review. The first sync is silent.
+- **Track changes.** Click a rating card for a 30-day chart and seven-day change. Use the flag to switch App Store regions without filtering the review inbox.
+- **Work through reviews.** Filter by unread, low rating, or unanswered. Marking all as read affects only the current list.
+- **Reply individually.** Draft locally, review the latest store data, then confirm. Right-click your reply to edit it. On the App Store you can also delete your reply. The customer’s review stays in place.
+
+## Quick start
+
+StarBar runs on **macOS 14 or later**. Building from source requires **Xcode 26 or later**. Set up [asc](https://github.com/rorkai/App-Store-Connect-CLI) for the App Store or [gplay](https://github.com/PollyGlot/google-play-cli) for Google Play. Install only the tools you need.
+
+**[Follow the installation guide](docs/installation.md)** for account setup, permissions, Google Play reports, and troubleshooting. If you are already signed in, use these commands to build StarBar and start it in read-only mode.
 
 ```sh
-swift test
+git clone https://github.com/maxhis/StarBar.git
+cd StarBar
 ./scripts/build-app.sh
-open .build/StarBar.app
-```
-
-构建脚本生成本机临时签名的应用包。重建前请先退出已运行的 StarBar。需要登录时启动时，请先把应用放到固定位置。
-
-## 使用
-
-1. 点击菜单栏星标，打开设置。新增应用时填写 Apple 数字 App ID 或 Android 包名，应用名称会自动填入，也可手动填写或修改。两项都填时合并展示，名称优先取自 App Store。只需配置所用商店的账号。
-2. 在「数据源」确认本机账号。要显示 Google 累计评分或导入历史评论，从 Play Console 的下载报告页复制评分报表 Cloud Storage URI。留空时仍可监控近期评论。
-3. 保存后开始同步。导入 Google 历史评论时，选择起始月份所在的日期。只导入有文字的评论，首次导入不通知。
-4. 在「通用」允许 macOS 通知并选择提醒范围。点击评分卡查看趋势，点击评论查看全文和已有回复。批量已读只影响当前列表。
-5. 展开未回复的评论，点「回复」编辑本地草稿。Google Play 限 350 个字符。点「下一步：确认回复」核对应用、商店、原评和回复。核实通过后，点「确认公开回复」才会提交。
-6. 右键点击自己的回复，选择「修改回复…」编辑并预览修改。App Store 还可选择「删除回复…」，确认后只删除开发者回复，保留用户评论。
-
-点击 App Store 评分卡的国旗，切换到其他有评分的地区。地区列表按评分数降序排列，每天在后台更新。每款应用记住上次选择，评分趋势按地区独立保存，评论仍覆盖所有可用地区。
-
-预览和提交时都会回查评论。评论有变化或查询失败会暂停提交并保留草稿。「已提交」表示商店已接收，公开状态待同步。「待核实」表示提交结果不明，只能重新查询，不会自动重发。读取评论和提交回复的权限需分别确认。
-
-### 只读试用
-
-退出当前实例后用以下命令启动。可编辑草稿和查看确认页，发布、修改和删除的最终确认按钮均禁用。此设置仅对本次启动生效。
-
-```sh
 open --env ASC_READ_ONLY=1 --env GPLAY_READONLY=1 .build/StarBar.app
 ```
 
-数据保存在 `~/Library/Application Support/StarBar/`。商店凭证由各自的 CLI 管理。应用退出或 Mac 休眠时不会持续采集，重新启动或唤醒时检查到期任务。
+Click the star in the menu bar, open **Settings → Apps**, and enter a numeric Apple App ID, an Android package name, or both. Check **Sources** and click **Save**. Choose **General → Language** for English, Simplified Chinese, or the system default.
 
-详见 [产品与技术方案](PRODUCT.md)。
+> Read-only mode allows drafts and previews while disabling public posting, editing, and deletion. It applies to that launch only. Quit StarBar before switching modes.
+
+## How the data works
+
+| Data | When StarBar checks | What you see |
+| --- | --- | --- |
+| Written reviews | Every 15 minutes | Available App Store reviews and recent Google Play reviews. Older Play reviews can be imported from reports. |
+| App Store ratings | Every 6 hours | Average and rating count for the selected region. The list of regions with ratings refreshes daily. |
+| Google Play ratings | Daily, with reports connected | Lifetime average and report date. The public Play Store rating can differ. |
+
+Checks run while StarBar is open and your Mac is awake. On launch or wake, StarBar checks for overdue work. A missing seven-day change means there is no suitable comparison yet.
+
+## Local data and development
+
+Settings, reviews, drafts, and rating history are stored in `~/Library/Application Support/StarBar/`. The store tools manage authentication. StarBar also looks up app names and icons from public store listings. No StarBar account or hosted server is required.
+
+Run `swift test` for the test suite. See the [product and technical notes](PRODUCT.md) in Chinese. When reporting an issue, remove credentials, account identifiers, and private review text from logs and screenshots.
+
+[MIT License](LICENSE) © 2026 iStar (maxhis)
